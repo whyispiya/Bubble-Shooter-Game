@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>sikojokitugas - Joki Tugas Sekolah</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <a href="index.html" class="logo">
+            sikojokitugas
+        </a>
+        <nav class="nav-links">
+            <a href="#home">Home</a>
+            <a href="#services">Services</a>
+            <a href="#pricing">Harga</a>
+            <a href="credits.html">Credits</a>
+            <a href="login.html" class="nav-login">Login</a>
+            <a href="order-form.html" class="nav-btn" onclick="checkLoginAndOrder(event, 'order-form.html')">Pesan Sekarang</a>
+        </nav>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="hero-content">
+            <h1>Tugas Banyak, Waktu <span>Sedikit?</span></h1>
+            <p><strong>sikojokitugas</strong> adalah solusi bagi mereka yang memerlukan bantuan dalam menyelesaikan tugas-tugas sekolah yang menumpuk. Bersama kami, kalian akan mendapatkan pelayanan penuh dengan hasil yang berkualitas, tepat waktu, dan terpercaya.</p>
+            
+            <div class="hero-actions">
+                <a href="order-form.html" class="cta-primary" onclick="checkLoginAndOrder(event, 'order-form.html')">Pesan Sekarang &rarr;</a>
+                <a href="#services" class="cta-secondary">Services &nearr;</a>
+            </div>
+        </div>
+
+        <!-- Hero Right Side Single Preview Card -->
+        <div class="hero-image-container">
+            <div class="hero-backdrop-bubble"></div>
+            <div class="hero-cards-wrapper">
+                <div class="preview-card card-center">
+                    <img src="img/girl-removebg-preview.png">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services" class="services">
+        <h2>Kami Melayani :</h2>
+        <div class="service-grid">
+            <div class="service-card">
+                <h3>Joki PPT</h3>
+                <p>Design dan pembuatan slide PPT yang menarik dan rapi.</p>
+            </div>
+            <div class="service-card">
+                <h3>Joki Makalah</h3>
+                <p>Penulisan makalah yang baik dan rapi dari berbagai mata pelajaran.</p>
+            </div>
+            <div class="service-card">
+                <h3>Joki Tugas Sekolah</h3>
+                <p>Mengerjakan tugas sekolah sesuai permintaan yang diberikan.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="pricing">
+        <h2>Daftar Harga :</h2>
+        <div class="pricing-grid">
+            <div class="pricing-card">
+                <h3>PPT</h3>
+                <div class="price-tag">Rp. 15.000</div>
+                <h4>Deadline:</h4>
+                <ul>
+                    <li>1 Hari: +Rp. 10.000</li>
+                    <li>2 Hari: +Rp. 5.000</li>
+                    <li>3 Hari: Free</li>
+                </ul>
+            </div>
+            <div class="pricing-card">
+                <h3>Makalah</h3>
+                <div class="price-tag">Rp. 10.000</div>
+                <h4>Deadline:</h4>
+                <ul>
+                    <li>1 Hari: +Rp. 5.000</li>
+                    <li>2 Hari: +Rp. 2.500</li>
+                    <li>3 Hari: Free</li>
+                </ul>
+            </div>
+            <div class="pricing-card">
+                <h3>Tugas Sekolah</h3>
+                <div class="price-tag">Rp. 10.000</div>
+                <h4>Deadline:</h4>
+                <ul>
+                    <li>1 Hari: +Rp. 5.000</li>
+                    <li>2 Hari: +Rp. 2.500</li>
+                    <li>3 Hari: Free</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <p>&copy; 2026 sikojokitugas. All rights reserved.</p>
+    </footer>
+
+    <script>
+        function checkLoginAndOrder(event, targetUrl) {
+            event.preventDefault();
+            const isLoggedIn = localStorage.getItem('isLoggedIn');
+            
+            if (isLoggedIn === 'true') {
+                window.location.href = targetUrl;
+            } else {
+                alert('Silakan login terlebih dahulu untuk melakukan pemesanan.');
+                window.location.href = 'login.html';
+            }
+        }
+    </script>
+</body>
+</html>

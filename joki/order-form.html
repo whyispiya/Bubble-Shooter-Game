@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Pemesanan - sikojokitugas</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <a href="index.html" class="logo">sikojokitugas</a>
+        <nav class="nav-links">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#pricing">Harga</a>
+            <a href="login.html" class="nav-login">Login</a>
+        </nav>
+    </header>
+
+    <!-- Order Form Section -->
+    <main class="order-section">
+        <h2>Pemesanan</h2>
+        <p class="order-subtitle">Isi form ini untuk melakukan pemesanan</p>
+        
+        <form class="order-form" onsubmit="submitOrderForm(event)">
+            <div class="form-group">
+                <label for="nama">Nama lengkap</label>
+                <input type="text" id="nama" required placeholder="Masukkan nama lengkap">
+            </div>
+
+            <div class="form-group">
+                <label for="telepon">Nomor Telepon</label>
+                <input type="tel" id="telepon" required placeholder="Masukkan nomor telepon/WhatsApp">
+            </div>
+
+            <div class="form-group">
+                <label for="layanan">Jenis Layanan</label>
+                <select id="layanan" required>
+                    <option value="">Pilih Layanan</option>
+                    <option value="PPT">Joki PPT (Rp 15.000)</option>
+                    <option value="Makalah">Joki Makalah (Rp 10.000)</option>
+                    <option value="Tugas Sekolah">Joki Tugas Sekolah (Rp 10.000)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="deadline">Deadline</label>
+                <input type="date" id="deadline" name="deadline" required>
+            </div>
+
+            <div class="form-group">
+                <label for="topik">Topik Tugas</label>
+                <input type="file" id="topik" required placeholder="Contoh: ">
+            </div>
+
+            <div class="form-group">
+                <label for="deskripsi">Deskripsi</label>
+                <textarea id="deskripsi" rows="4" required placeholder="Jelaskan detail tugas Anda secara spesifik"></textarea>
+            </div>
+
+            <button type="submit" class="submit-btn auth-btn">Lanjut ke Pembayaran</button>
+        </form>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <p>&copy; 2026 sikojokitugas. All rights reserved.</p>
+    </footer>
+
+    <script>
+        function submitOrderForm(event) {
+            event.preventDefault();
+            
+            const layanan = document.getElementById('layanan').value;
+            const deadline = document.getElementById('deadline').value;
+
+            // Tentukan harga dasar
+            let basePrice = 0;
+            if (layanan === 'PPT') {
+                basePrice = 15000;
+            } else if (layanan === 'Makalah' || layanan === 'Tugas Sekolah') {
+                basePrice = 10000;
+            }
+
+            // Tentukan tambahan biaya deadline
+            let extraFee = 0;
+            if (deadline === '1') {
+                // Untuk 1 hari: PPT +10k, Makalah/Tugas +5k (sesuai aturan PDF)
+                extraFee = (layanan === 'PPT') ? 10000 : 5000;
+            } else if (deadline === '2') {
+                // Untuk 2 hari: PPT +5k, Makalah/Tugas +2.5k
+                extraFee = (layanan === 'PPT') ? 5000 : 2500;
+            } else if (deadline === '3') {
+                extraFee = 0; // Free
+            }
+
+            const totalPrice = basePrice + extraFee;
+
+            // Simpan data ke localStorage agar bisa dibaca di halaman pembayaran
+            localStorage.setItem('selectedLayanan', layanan);
+            localStorage.setItem('totalPrice', totalPrice);
+            
+            // Redirect ke halaman pembayaran QR code
+            window.location.href = 'payment.html';
+        }
+    </script>
+</body>
+</html>

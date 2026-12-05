@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iloveballs</title>
+<style>
+    body { margin: 0; background: #222; display: flex; justify-content: center; }
+    canvas { max-width: 100%; max-height: 100vh; touch-action: none; }
+</style>
+</head>
+<body>
+<!-- FIX: attributes were written as width: "600" (invalid) -->
+<canvas id="game_world" width="600" height="800"></canvas>
+<script>
+    var score = 0;
+    var game_state = "playing";          // playing | won | lost
+    var shots_since_pop = 0;
+    var SHOTS_PER_DROP = 6;              // all balls move down after this many non-popping shots
+
+    var world = {
+        canvas: document.getElementById('game_world'),
+        el: document.getElementById('game_world').getContext("2d"),
+        gravity: 9.8,
+        scale: 0.1,
+        bounce: 0.5
+    };
+    world.canvas.width = 600;            // FIX: set once, not every frame (resizing clears the canvas)
+    world.canvas.height = 800;
+
+    var radius = 20, spacing = 2, ROW_H = radius * 2 + spacing;
+    var SHOT_SPEED = 14;
+    var LOSE_Y = 680;
+
+    var colors = {
+        red: '#e74c3c', green: '#2ecc71', blue: '#3498db', yellow: '#f1c40f'
+    };
+    var color_names = Object.keys(colors);
+
+    var images = { bg: new Image(), arrow: new Image() };
+    color_names.forEach(function (c) {
+        images[c] = new Image();
+        images[c].src = 'images/ball_' + c + '.png';
+    });
+    images.bg.src = 'images/bg.png';
+    images.arrow.src = 'images/arrow.png';
+
+    var balls = [];      // balls stuck to the pyramid
+    var falling = [];    // balls that lost their support
+    var shot = null;     // ball currently flying
+    var next_color = null;
+    var arrow = { pos: { x: 300, y: 760 }, angle: 0, image: images.arrow };
+
+    function loaded(img) { return img.complete && img.naturalWidth > 0; }
+    function rand_color() { return color_names[Math.floor(Math.random() * color_names.length)]; }
+
+    // ---------- setup ----------
+    function generate_balls() {
+        var rows = 8;
+        var start_y = radius;            // top row touches the ceiling
+        for (var r = 0; r < rows; r++) {
+            var n = rows - r;
+            var row_width = n * ROW_H - spacing;
+            var start_x = (world.canvas.width - row_width) / 2;
+            for (var c = 0; c < n; c++) {
+                balls.push({
+                    pos: { x: start_x + c * ROW_H + radius, y: start_y + r * ROW_H },
+                    vel: { x: 0, y: 0 },
+                    rad: radius,
+                    color: rand_color()
+                });
+            }
+        }
+        next_color = rand_color();
+        load_shot();
+    }
+
+    function load_shot() {
+        shot = {
+            pos: { x: arrow.pos.x, y: arrow.pos.y },
+            vel: { x: 0, y: 0 },
+            rad: radius,
+            color: next_color,
+            flying: false
+        };
+        next_color = rand_color();
+    }
+
+    // ---------- drawing ----------
+    function draw_world() {
+        var el = world.el;
+        if (loaded(images.bg)) {
+            el.drawImage(images.bg, 0, 0, world.canvas.width, world.canvas.height);
+        } else {
+            el.fillStyle = '#1b2838';
+            el.fillRect(0, 0, world.canvas.width, world.canvas.height);
+        }
+        // danger line
+        el.strokeStyle = 'rgba(255,80,80,0.5)';
+        el.setLineDash([8, 8]);
+        el.beginPath(); el.moveTo(0, LOSE_Y); el.lineTo(world.canvas.width, LOSE_Y); el.stroke();
+        el.setLineDash([]);
+    }
+
+    function draw_ball(b) {
+        var el = world.el, img = images[b.color];
+        if (loaded(img)) {
+            // FIX: drawImage needs x, y, w, h and the ball is centred on pos
+            el.drawImage(img, b.pos.x - b.rad, b.pos.y - b.rad, b.rad * 2, b.rad * 2);
+        } else {
+            // fallback if the PNG is missing
+            el.beginPath();
+            el.arc(b.pos.x, b.pos.y, b.rad, 0, Math.PI * 2);   // FIX: arc needs a full set of arguments
+            el.fillStyle = colors[b.color];
+            el.fill();
+            el.strokeStyle = 'rgba(0,0,0,0.4)';
+            el.stroke();
+        }
+    }
+
+    function draw_balls() {
+        balls.forEach(draw_ball);
+        falling.forEach(draw_ball);
+        if (shot) draw_ball(shot);
+        // next-ball preview
+        world.el.fillStyle = '#fff';
+        world.el.font = "12px Arial";
+        world.el.fillText("Next", 20, 750);
+        draw_ball({ pos: { x: 40, y: 770 }, rad: 14, color: next_color });
+    }
+
+    function draw_arrow() {                 // FIX: loop called draw_arrows() (typo)
+        var el = world.el;
+        el.save();
+        el.translate(arrow.pos.x, arrow.pos.y);
+        el.rotate(arrow.angle);
+        if (loaded(arrow.image)) {
+            el.drawImage(arrow.image, -arrow.image.width / 2, -arrow.image.height - radius);
+        } else {
+            el.fillStyle = '#fff';
+            el.beginPath();
+            el.moveTo(0, -80); el.lineTo(-8, -55); el.lineTo(8, -55); el.closePath();
+            el.fill();
+        }
+        el.restore();
+    }
+
+    function draw_hud() {
+        var el = world.el;
+        el.fillStyle = '#fff';
+        el.font = "16px Arial";
+        el.textAlign = "right";
+        el.fillText("Score: " + score, world.canvas.width - 10, 780);
+        el.fillText("Drop in: " + (SHOTS_PER_DROP - shots_since_pop), world.canvas.width - 10, 758);
+        el.textAlign = "left";
+        if (game_state !== "playing") {
+            el.fillStyle = 'rgba(0,0,0,0.6)';
+            el.fillRect(0, 300, world.canvas.width, 160);
+            el.fillStyle = '#fff';
+            el.textAlign = "center";
+            el.font = "36px Arial";
+            el.fillText(game_state === "won" ? "You win!" : "Game over", 300, 370);
+            el.font = "18px Arial";
+            el.fillText("Score " + score + " - click to restart", 300, 410);
+            el.textAlign = "left";
+        }
+    }
+
+    // ---------- controls ----------
+    function setup_controls() {
+        function to_canvas(x, y) {
+            var r = world.canvas.getBoundingClientRect();
+            return {
+                x: (x - r.left) * world.canvas.width / r.width,
+                y: (y - r.top) * world.canvas.height / r.height
+            };
+        }
+        function update_angle(x, y) {
+            var p = to_canvas(x, y);
+            var a = Math.atan2(p.y - arrow.pos.y, p.x - arrow.pos.x) + Math.PI / 2;
+            var lim = 80 * Math.PI / 180;   // don't aim sideways/down
+            arrow.angle = Math.max(-lim, Math.min(lim, a));
+        }
+        function fire() {
+            if (game_state !== "playing") { restart(); return; }
+            if (!shot || shot.flying) return;
+            shot.flying = true;
+            shot.vel.x = Math.sin(arrow.angle) * SHOT_SPEED;
+            shot.vel.y = -Math.cos(arrow.angle) * SHOT_SPEED;
+        }
+
+        world.canvas.addEventListener("mousemove", function (e) { update_angle(e.clientX, e.clientY); });
+        world.canvas.addEventListener("click", fire);
+        world.canvas.addEventListener("touchstart", function (e) {
+            e.preventDefault(); update_angle(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+        world.canvas.addEventListener("touchmove", function (e) {
+            e.preventDefault(); update_angle(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+        world.canvas.addEventListener("touchend", function (e) { e.preventDefault(); fire(); }, { passive: false });
+    }
+
+    // ---------- game logic ----------
+    function dist(a, b) { return Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y); }
+    var LINK = radius * 2 + spacing + 4;   // max centre distance for two balls to count as touching
+
+    function neighbours(b, list) {
+        return list.filter(function (o) { return o !== b && dist(b, o) <= LINK; });
+    }
+
+    function find_cluster(start) {
+        var cluster = [start], seen = new Set([start]);
+        for (var i = 0; i < cluster.length; i++) {
+            neighbours(cluster[i], balls).forEach(function (n) {
+                if (!seen.has(n) && n.color === start.color) { seen.add(n); cluster.push(n); }
+            });
+        }
+        return cluster;
+    }
+
+    function drop_floating() {
+        // everything reachable from the ceiling stays; the rest falls
+        var keep = new Set(), queue = balls.filter(function (b) { return b.pos.y - b.rad <= 4; });
+        queue.forEach(function (b) { keep.add(b); });
+        for (var i = 0; i < queue.length; i++) {
+            neighbours(queue[i], balls).forEach(function (n) {
+                if (!keep.has(n)) { keep.add(n); queue.push(n); }
+            });
+        }
+        var still = [];
+        balls.forEach(function (b) {
+            if (keep.has(b)) still.push(b);
+            else { b.vel = { x: (Math.random() - 0.5) * 2, y: 0 }; falling.push(b); score += 20; }
+        });
+        balls = still;
+    }
+
+    function stick_shot() {
+        var b = shot;
+        shot = null;
+        b.vel = { x: 0, y: 0 };
+        b.pos.y = Math.max(b.pos.y, b.rad);
+        balls.push(b);
+
+        var cluster = find_cluster(b);
+        if (cluster.length >= 3) {
+            balls = balls.filter(function (x) { return cluster.indexOf(x) === -1; });
+            score += cluster.length * 10;
+            shots_since_pop = 0;
+            drop_floating();
+        } else {
+            shots_since_pop++;
+            if (shots_since_pop >= SHOTS_PER_DROP) {
+                balls.forEach(function (x) { x.pos.y += ROW_H; });
+                shots_since_pop = 0;
+            }
+        }
+
+        if (balls.length === 0) game_state = "won";
+        else if (balls.some(function (x) { return x.pos.y + x.rad >= LOSE_Y; })) game_state = "lost";
+        else load_shot();
+    }
+
+    function update_physics() {
+        if (game_state !== "playing") return;
+
+        // flying shot
+        if (shot && shot.flying) {
+            shot.pos.x += shot.vel.x;
+            shot.pos.y += shot.vel.y;
+
+            // side walls bounce
+            if (shot.pos.x - shot.rad <= 0) { shot.pos.x = shot.rad; shot.vel.x *= -1; }
+            if (shot.pos.x + shot.rad >= world.canvas.width) { shot.pos.x = world.canvas.width - shot.rad; shot.vel.x *= -1; }
+
+            var hit = shot.pos.y - shot.rad <= 0 ||
+                balls.some(function (b) { return dist(shot, b) <= radius * 2 - 2; });
+            if (hit) stick_shot();
+        }
+
+        // falling balls use the world's gravity/bounce settings
+        for (var i = falling.length - 1; i >= 0; i--) {
+            var f = falling[i];
+            f.vel.y += world.gravity * world.scale;
+            f.pos.x += f.vel.x; f.pos.y += f.vel.y;
+            if (f.pos.x - f.rad <= 0 || f.pos.x + f.rad >= world.canvas.width) f.vel.x *= -world.bounce;
+            if (f.pos.y - f.rad > world.canvas.height) falling.splice(i, 1);
+        }
+    }
+
+    function restart() {
+        balls = []; falling = []; score = 0; shots_since_pop = 0; game_state = "playing";
+        generate_balls();
+    }
+
+    // ---------- main ----------
+    function game_loop() {
+        update_physics();
+        draw_world();
+        draw_balls();
+        draw_arrow();
+        draw_hud();
+        requestAnimationFrame(game_loop);   // FIX: smooth 60fps instead of setInterval 100ms
+    }
+
+    setup_controls();
+    generate_balls();
+    requestAnimationFrame(game_loop);
+</script>
+</body>
+</html>

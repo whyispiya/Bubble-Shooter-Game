@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pembayaran QRIS - sikojokitugas</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <a href="index.html" class="logo">sikojokitugas</a>
+        <nav class="nav-links">
+            <a href="index.html#home">Home</a>
+            <a href="index.html#services">Services</a>
+            <a href="index.html#pricing">Harga</a>
+        </nav>
+    </header>
+
+    <!-- Payment Section -->
+    <main class="auth-section payment-container">
+            <!-- QR Code Box -->
+                <h2>Selesaikan Pembayaran</h2>
+                <p>Scan QR Code di bawah ini menggunakan aplikasi e-wallet atau m-banking Anda</p>
+                
+                <!-- Bungkus gambar/QRIS dengan class qris-box -->
+                <div class="qris-box">
+                    <img src="img/qrcode_406430899_27866fe1857865398aa08f4bd8b8aaef.png" alt="QRIS Code"> 
+                </div>
+
+                <p>Total Tagihan: Rp 15.000</p>
+                <p>Batas waktu pembayaran: <strong>15:00</strong></p>
+                
+                <a href="success.html" class="submit-btn" style="display:block; text-decoration:none; text-align:center; margin-top:1rem;">Saya Sudah Membayar</a>
+                <div style="margin-top: 1rem;">
+                    <a href="order-form.html" style="color: #2563eb; text-decoration: none; font-size: 0.9rem;">&larr; Kembali ke Form Pemesanan</a>
+                </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <p>&copy; 2026 sikojokitugas. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Tampilkan total harga dinamis dari localStorage
+        window.onload = function() {
+            const totalPrice = localStorage.getItem('totalPrice');
+            const totalHargaEl = document.getElementById('total-harga');
+            
+            if (totalPrice) {
+                // Format ke Rupiah
+                const formattedPrice = Number(totalPrice).toLocaleString('id-ID', {
+                    style: 'currency',
+                    currency: 'IDR',
+                    minimumFractionDigits: 0
+                });
+                totalHargaEl.textContent = formattedPrice.replace('IDR', 'Rp.');
+            }
+        };
+
+        // Simulasi hitung mundur timer pembayaran (15 menit)
+        let time = 15 * 60;
+        const countdownEl = document.getElementById('countdown');
+
+        setInterval(() => {
+            const minutes = Math.floor(time / 60);
+            let seconds = time % 60;
+            seconds = seconds < 10 ? '0' + seconds : seconds;
+            countdownEl.textContent = `${minutes}:${seconds}`;
+            if (time > 0) time--;
+        }, 1000);
+
+        function confirmPayment() {
+            alert('Pembayaran selesai! Tunggu tugas anda siap.');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>
