@@ -129,6 +129,50 @@
         draw_ball({ pos: { x: 40, y: 770 }, rad: 14, color: next_color });
     }
 
+    // Simulates the shot with the same rules as update_physics (wall bounces,
+    // stops at ceiling or first ball touched) and returns the path + landing point.
+    function predict_path() {
+        var step = 4;
+        var x = arrow.pos.x, y = arrow.pos.y;
+        var vx = Math.sin(arrow.angle) * step, vy = -Math.cos(arrow.angle) * step;
+        var pts = [];
+        for (var i = 0; i < 1500; i++) {
+            x += vx; y += vy;
+            if (x - radius <= 0) { x = radius; vx *= -1; pts.push({ x: x, y: y, bounce: true }); }
+            if (x + radius >= world.canvas.width) { x = world.canvas.width - radius; vx *= -1; pts.push({ x: x, y: y, bounce: true }); }
+            var hit = y - radius <= 0 || balls.some(function (b) {
+                return Math.hypot(x - b.pos.x, y - b.pos.y) <= radius * 2 - 2;
+            });
+            if (hit) return { pts: pts, end: { x: x, y: Math.max(y, radius) } };
+            if (i % 5 === 0) pts.push({ x: x, y: y });
+        }
+        return { pts: pts, end: null };
+    }
+
+    function draw_aim() {
+        if (game_state !== "playing" || !shot || shot.flying) return;
+        var el = world.el, p = predict_path();
+        el.save();
+        el.fillStyle = 'rgba(255,255,255,0.7)';
+        p.pts.forEach(function (pt) {
+            if (pt.bounce) return;
+            el.beginPath();
+            el.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2);
+            el.fill();
+        });
+        if (p.end) {                         // ghost ball where the shot will stick
+            el.globalAlpha = 0.45;
+            draw_ball({ pos: p.end, rad: radius, color: shot.color });
+            el.globalAlpha = 1;
+            el.strokeStyle = 'rgba(255,255,255,0.8)';
+            el.setLineDash([4, 4]);
+            el.beginPath();
+            el.arc(p.end.x, p.end.y, radius, 0, Math.PI * 2);
+            el.stroke();
+        }
+        el.restore();
+    }
+
     function draw_arrow() {                 // FIX: loop called draw_arrows() (typo)
         var el = world.el;
         el.save();
@@ -298,6 +342,7 @@
         update_physics();
         draw_world();
         draw_balls();
+        draw_aim();
         draw_arrow();
         draw_hud();
         requestAnimationFrame(game_loop);   // FIX: smooth 60fps instead of setInterval 100ms
